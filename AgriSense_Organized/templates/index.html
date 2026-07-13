@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriSense — Smart Agriculture Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg-primary:#0a0f0a;--bg-card:#111811;--bg-card2:#0d140d;
+    --border:#1e2e1e;--border-light:#243824;
+    --green-primary:#22c55e;--green-dim:#16a34a;
+    --green-glow:rgba(34,197,94,0.12);--green-subtle:rgba(34,197,94,0.06);
+    --amber:#f59e0b;--red:#ef4444;--blue:#3b82f6;
+    --text-primary:#e8f5e8;--text-secondary:#7aa87a;--text-muted:#4a6b4a;
+    --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg-primary);color:var(--text-primary);font-family:var(--font);font-size:14px;line-height:1.5;min-height:100vh;}
+  .header{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--border);background:var(--bg-card2);}
+  .logo-text{font-size:22px;font-weight:700;letter-spacing:2px;color:var(--green-primary);}
+  .logo-sub{font-size:11px;color:var(--text-muted);letter-spacing:1px;margin-top:1px;}
+  .header-right{display:flex;align-items:center;gap:20px;}
+  .live-badge{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);font-family:var(--mono);}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green-primary);box-shadow:0 0 8px var(--green-primary);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  .clock{font-family:var(--mono);font-size:13px;color:var(--text-secondary);}
+  .main{padding:20px 28px;display:grid;gap:16px;}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:18px;}
+  .card-header{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+  .card-title{font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-secondary);}
+  .badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;letter-spacing:0.5px;font-family:var(--mono);}
+  .badge-green{background:rgba(34,197,94,0.15);color:var(--green-primary);border:1px solid rgba(34,197,94,0.3);}
+  .badge-red{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+  .badge-amber{background:rgba(245,158,11,0.15);color:var(--amber);border:1px solid rgba(245,158,11,0.3);}
+  .badge-blue{background:rgba(59,130,246,0.15);color:var(--blue);border:1px solid rgba(59,130,246,0.3);}
+  .upload-zone{border:1.5px dashed var(--border-light);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--green-subtle);position:relative;overflow:hidden;}
+  .upload-zone:hover{border-color:var(--green-dim);background:var(--green-glow);}
+  .upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+  .upload-preview{width:100%;height:180px;object-fit:cover;border-radius:6px;display:none;margin-bottom:10px;}
+  .upload-icon{font-size:28px;margin-bottom:8px;}
+  .upload-text{font-size:13px;color:var(--text-secondary);}
+  .upload-hint{font-size:11px;color:var(--text-muted);margin-top:4px;}
+  .section-divider{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;margin-top:4px;}
+  .symptom-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .symptom-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid var(--border);cursor:pointer;transition:all 0.2s;font-size:12px;color:var(--text-secondary);}
+  .symptom-item:hover{border-color:var(--green-dim);color:var(--text-primary);}
+  .symptom-item.selected{border-color:var(--green-primary);background:var(--green-glow);color:var(--green-primary);}
+  .symptom-check{width:14px;height:14px;border-radius:3px;border:1px solid var(--border-light);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;}
+  .symptom-item.selected .symptom-check{background:var(--green-primary);border-color:var(--green-primary);color:#000;}
+
+  /* Weather Card */
+  .weather-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+  .weather-item{text-align:center;padding:10px 6px;background:#080d08;border-radius:8px;border:1px solid var(--border);}
+  .weather-value{font-size:26px;font-weight:700;font-family:var(--mono);line-height:1;}
+  .weather-label{font-size:10px;color:var(--text-muted);margin-top:4px;letter-spacing:0.5px;}
+  .weather-bar{height:3px;background:var(--border);border-radius:2px;margin-top:8px;}
+  .weather-fill{height:100%;border-radius:2px;transition:width 1s;}
+  .location-row{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-muted);margin-bottom:10px;}
+  .location-dot{width:6px;height:6px;border-radius:50%;background:var(--green-primary);}
+
+  /* Soil Input */
+  .soil-select{width:100%;padding:8px 12px;background:#080d08;border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-family:var(--font);font-size:13px;cursor:pointer;outline:none;}
+  .soil-select:focus{border-color:var(--green-dim);}
+  .soil-select option{background:#0a0f0a;}
+  .weather-status{font-size:11px;color:var(--text-muted);text-align:center;padding:6px;}
+
+  .analyze-btn{width:100%;padding:12px;background:var(--green-primary);color:#000;font-weight:700;font-size:14px;border:none;border-radius:8px;cursor:pointer;letter-spacing:0.5px;transition:all 0.2s;font-family:var(--font);}
+  .analyze-btn:hover{background:#16a34a;transform:translateY(-1px);}
+  .analyze-btn:disabled{background:var(--border);color:var(--text-muted);cursor:not-allowed;transform:none;}
+  .disease-name{font-size:24px;font-weight:700;color:var(--text-primary);line-height:1.2;}
+  .confidence-bar-wrap{margin:12px 0 6px;}
+  .confidence-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:5px;}
+  .confidence-bar{height:6px;background:var(--border);border-radius:3px;}
+  .confidence-fill{height:100%;border-radius:3px;background:var(--green-primary);box-shadow:0 0 8px rgba(34,197,94,0.5);transition:width 1s;}
+  .severity-meter{display:flex;gap:4px;margin:10px 0;}
+  .severity-block{flex:1;height:8px;border-radius:2px;background:var(--border);}
+  .severity-block.low{background:var(--green-primary);}
+  .severity-block.medium{background:var(--amber);}
+  .severity-block.high{background:var(--red);}
+  .treatment-tabs{display:flex;gap:6px;margin-bottom:12px;}
+  .tab{padding:5px 12px;border-radius:5px;font-size:12px;cursor:pointer;border:1px solid var(--border);color:var(--text-muted);transition:all 0.2s;font-family:var(--font);background:transparent;}
+  .tab.active{border-color:var(--green-primary);color:var(--green-primary);background:var(--green-glow);}
+  .treatment-panel{display:none;}
+  .treatment-panel.active{display:block;}
+  .treatment-name{font-size:16px;font-weight:600;color:var(--text-primary);margin-bottom:4px;}
+  .treatment-desc{font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.6;}
+  .treatment-detail{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+  .treatment-detail:last-child{border-bottom:none;}
+  .detail-label{color:var(--text-muted);}
+  .detail-value{color:var(--text-primary);font-weight:500;font-family:var(--mono);}
+  .decision-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .decision-row:last-child{border-bottom:none;}
+  .decision-key{color:var(--text-muted);}
+  .decision-val{font-weight:500;}
+  .log-box{background:#080d08;border-radius:6px;padding:12px;font-family:var(--mono);font-size:11px;height:130px;overflow-y:auto;border:1px solid var(--border);}
+  .log-line{padding:2px 0;}
+  .log-time{color:var(--text-muted);margin-right:8px;}
+  .log-info{color:var(--green-primary);}
+  .log-warn{color:var(--amber);}
+  .log-detect{color:#60a5fa;}
+  .placeholder-state{text-align:center;padding:30px 20px;color:var(--text-muted);font-size:13px;}
+  .placeholder-icon{font-size:32px;margin-bottom:8px;opacity:0.4;}
+  .btn-outline{display:inline-flex;align-items:center;gap:6px;width:100%;justify-content:center;margin-top:12px;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;background:transparent;color:var(--green-primary);border:1px solid var(--green-primary);transition:all 0.2s;font-family:var(--font);}
+  .btn-outline:hover{background:var(--green-glow);}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:var(--bg-primary);}
+  ::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:2px;}
+  .loading-spinner{display:none;width:18px;height:18px;border:2px solid rgba(0,0,0,0.3);border-top-color:#000;border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .weather-loading{text-align:center;padding:20px;color:var(--text-muted);font-size:12px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <span class="logo-text">AGRI<span style="color:#7aa87a">SENSE</span></span>
+    <div class="logo-sub">AI-Powered Precision Agriculture Monitoring System</div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Farm Node A3 &nbsp;·&nbsp; Live</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="grid-3">
+
+    <!-- Upload Card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-green">CAM-01</span>
+        <span class="card-title">Live Farm View</span>
+      </div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+        <img id="uploadPreview" class="upload-preview" alt="Uploaded leaf">
+        <div id="uploadPlaceholder">
+          <div class="upload-icon">🌿</div>
+          <div class="upload-text">Upload leaf image</div>
+          <div class="upload-hint">PNG / JPG / WEBP · Click to upload</div>
+        </div>
+      </div>
+      <p class="section-divider" style="margin-top:14px;">Symptom checklist</p>
+      <div class="symptom-grid">
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Yellow spots</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Brown patches</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Wilting leaves</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>White powder</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Dark lesions</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Leaf curl</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Holes in leaf</div>
+        <div class="symptom-item" onclick="toggleSymptom(this)"><div class="symptom-check">✓</div>Water soaked</div>
+      </div>
+      <button class="analyze-btn" id="analyzeBtn" onclick="analyzeDisease()" disabled>
+        <span id="btnText">Upload image to analyze</span>
+        <div class="loading-spinner" id="btnSpinner"></div>
+      </button>
+    </div>
+
+    <!-- Weather + Log -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- Weather Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Environmental Data</span>
+          <span class="badge badge-blue" id="weatherBadge">Fetching...</span>
+        </div>
+        <div id="weatherLoading" class="weather-loading">📍 Detecting your location...</div>
+        <div id="weatherData" style="display:none;">
+          <div class="location-row">
+            <div class="location-dot"></div>
+            <span id="locationName">—</span>
+            <span style="margin-left:auto;font-size:11px;" id="weatherDesc">—</span>
+          </div>
+          <div class="weather-grid">
+            <div class="weather-item">
+              <div class="weather-value" style="color:#f59e0b;" id="tempVal">—</div>
+              <div class="weather-label">Temp °C</div>
+              <div class="weather-bar"><div class="weather-fill" id="tempBar" style="background:#f59e0b;width:0%"></div></div>
+            </div>
+            <div class="weather-item">
+              <div class="weather-value" style="color:#3b82f6;" id="humidVal">—</div>
+              <div class="weather-label">Humidity %</div>
+              <div class="weather-bar"><div class="weather-fill" id="humidBar" style="background:#3b82f6;width:0%"></div></div>
+            </div>
+            <div class="weather-item">
+              <div class="weather-value" style="color:#a78bfa;" id="windVal">—</div>
+              <div class="weather-label">Wind km/h</div>
+              <div class="weather-bar"><div class="weather-fill" id="windBar" style="background:#a78bfa;width:0%"></div></div>
+            </div>
+          </div>
+          <p class="section-divider">Soil condition (farmer input)</p>
+          <select class="soil-select" id="soilSelect">
+            <option value="">— Select soil condition —</option>
+            <option value="Dry">Dry — Low moisture, needs irrigation</option>
+            <option value="Moist">Moist — Optimal moisture level</option>
+            <option value="Wet">Wet — High moisture, risk of fungal</option>
+            <option value="Waterlogged">Waterlogged — Excess water present</option>
+          </select>
+        </div>
+        <div id="weatherError" style="display:none;text-align:center;padding:10px;font-size:12px;color:var(--red);">
+          Could not fetch weather. Using manual mode.
+          <div style="margin-top:8px;">
+            <input type="number" id="manualTemp" placeholder="Temp °C" style="width:80px;padding:4px 8px;background:#080d08;border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-family:var(--mono);font-size:12px;">
+            <input type="number" id="manualHumid" placeholder="Humidity %" style="width:90px;padding:4px 8px;background:#080d08;border:1px solid var(--border);border-radius:4px;color:var(--text-primary);font-family:var(--mono);font-size:12px;margin-left:6px;">
+          </div>
+        </div>
+      </div>
+
+      <!-- System Log -->
+      <div class="card" style="flex:1;">
+        <div class="card-header"><span class="card-title">System Log</span></div>
+        <div class="log-box" id="logBox">
+          <div class="log-line"><span class="log-time" id="lt1">--:--:--</span><span class="log-info">AgriSense system initialized</span></div>
+          <div class="log-line"><span class="log-time" id="lt2">--:--:--</span><span class="log-info">MobileNetV2 model ready</span></div>
+          <div class="log-line"><span class="log-time" id="lt3">--:--:--</span><span class="log-info">Requesting location access...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disease Detection -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-blue">AI</span>
+        <span class="card-title">Disease Detection</span>
+        <span class="badge badge-red" id="severityBadge" style="margin-left:auto;display:none;">High</span>
+      </div>
+      <div id="detectionPlaceholder" class="placeholder-state">
+        <div class="placeholder-icon">🔍</div>
+        Upload a leaf image and click Analyze
+      </div>
+      <div id="detectionResult" style="display:none;">
+        <div class="disease-name" id="diseaseName">—</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;" id="diseaseCategory"></div>
+        <div class="confidence-bar-wrap">
+          <div class="confidence-label"><span>Confidence score</span><span id="confidenceText">0%</span></div>
+          <div class="confidence-bar"><div class="confidence-fill" id="confidenceFill" style="width:0%"></div></div>
+        </div>
+        <p class="section-divider">Severity assessment</p>
+        <div class="severity-meter" id="severityMeter">
+          <div class="severity-block"></div><div class="severity-block"></div>
+          <div class="severity-block"></div><div class="severity-block"></div>
+          <div class="severity-block"></div>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);" id="severityText">—</div>
+        <div style="margin-top:12px;padding:10px;background:#080d08;border-radius:6px;border:1px solid var(--border);">
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Cause</div>
+          <div style="font-size:12px;color:var(--text-secondary);" id="diseaseCause">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2 -->
+  <div class="grid-2">
+
+    <!-- Treatment -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-green">AI</span>
+        <span class="card-title">Pesticide Recommendation</span>
+      </div>
+      <div id="treatmentPlaceholder" class="placeholder-state">
+        <div class="placeholder-icon">💊</div>
+        Treatment options appear after analysis
+      </div>
+      <div id="treatmentResult" style="display:none;">
+        <div class="treatment-tabs">
+          <button class="tab active" onclick="switchTab(this,'chemical')">Chemical</button>
+          <button class="tab" onclick="switchTab(this,'alternative')">Alternative</button>
+          <button class="tab" onclick="switchTab(this,'organic')">Organic</button>
+        </div>
+        <div class="treatment-panel active" id="panel-chemical">
+          <div class="treatment-name" id="chem-name">—</div>
+          <div class="treatment-desc" id="chem-desc">—</div>
+          <div class="treatment-detail"><span class="detail-label">Dosage</span><span class="detail-value" id="chem-dosage">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Frequency</span><span class="detail-value" id="chem-freq">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Application</span><span class="detail-value" id="chem-apply">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Est. Cost</span><span class="detail-value" id="chem-cost">—</span></div>
+        </div>
+        <div class="treatment-panel" id="panel-alternative">
+          <div class="treatment-name" id="alt-name">—</div>
+          <div class="treatment-desc" id="alt-desc">—</div>
+          <div class="treatment-detail"><span class="detail-label">Dosage</span><span class="detail-value" id="alt-dosage">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Frequency</span><span class="detail-value" id="alt-freq">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Application</span><span class="detail-value" id="alt-apply">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Est. Cost</span><span class="detail-value" id="alt-cost">—</span></div>
+        </div>
+        <div class="treatment-panel" id="panel-organic">
+          <div class="treatment-name" id="org-name">—</div>
+          <div class="treatment-desc" id="org-desc">—</div>
+          <div class="treatment-detail"><span class="detail-label">Dosage</span><span class="detail-value" id="org-dosage">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Frequency</span><span class="detail-value" id="org-freq">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Application</span><span class="detail-value" id="org-apply">—</span></div>
+          <div class="treatment-detail"><span class="detail-label">Est. Cost</span><span class="detail-value" id="org-cost">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smart Decision -->
+    <div class="card">
+      <div class="card-header">
+        <span class="badge badge-amber">ENGINE</span>
+        <span class="card-title">Smart Decision Logic</span>
+      </div>
+      <div id="decisionPlaceholder" class="placeholder-state">
+        <div class="placeholder-icon">⚙️</div>
+        Decision logic appears after analysis
+      </div>
+      <div id="decisionResult" style="display:none;">
+        <div class="decision-row"><span class="decision-key">Disease detected</span><span class="decision-val" id="dec-disease" style="color:var(--red);">—</span></div>
+        <div class="decision-row"><span class="decision-key">Severity</span><span class="decision-val" id="dec-severity">—</span></div>
+        <div class="decision-row"><span class="decision-key">Temperature</span><span class="decision-val" id="dec-temp" style="color:var(--amber);">—</span></div>
+        <div class="decision-row"><span class="decision-key">Humidity</span><span class="decision-val" id="dec-humid" style="color:var(--blue);">—</span></div>
+        <div class="decision-row"><span class="decision-key">Soil condition</span><span class="decision-val" id="dec-soil" style="color:var(--green-primary);">—</span></div>
+        <div class="decision-row"><span class="decision-key">Symptoms matched</span><span class="decision-val" id="dec-symptoms" style="color:var(--green-primary);">—</span></div>
+        <div class="decision-row"><span class="decision-key">Recommended action</span><span class="decision-val" id="dec-action" style="color:var(--amber);">—</span></div>
+        <div style="margin-top:14px;padding:10px;background:#080d08;border-radius:6px;border:1px solid var(--border);font-family:var(--mono);font-size:11px;color:var(--text-muted);">
+          <div id="dec-logic-text">—</div>
+        </div>
+        <button class="btn-outline" onclick="downloadReport()">⬇ Download Advisory Report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_KEY = 'c13f6483b0e2c6843d3f809c5b890974';
+let weatherData = { temp: null, humid: null, wind: null, location: 'Unknown', desc: 'Unknown' };
+
+// Clock
+function updateClock() {
+  const t = new Date().toTimeString().split(' ')[0];
+  document.getElementById('clock').textContent = t;
+  ['lt1','lt2','lt3'].forEach(id => {
+    if(document.getElementById(id).textContent === '--:--:--')
+      document.getElementById(id).textContent = t;
+  });
+}
+setInterval(updateClock, 1000); updateClock();
+
+// Weather fetch
+function fetchWeather(lat, lon) {
+  addLog('Fetching real-time weather data...', 'info');
+  fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.cod !== 200) throw new Error('API error');
+      weatherData.temp = Math.round(data.main.temp);
+      weatherData.humid = data.main.humidity;
+      weatherData.wind = Math.round(data.wind.speed * 3.6);
+      weatherData.location = data.name + ', ' + data.sys.country;
+      weatherData.desc = data.weather[0].description;
+
+      document.getElementById('locationName').textContent = weatherData.location;
+      document.getElementById('weatherDesc').textContent = weatherData.desc;
+      document.getElementById('tempVal').textContent = weatherData.temp;
+      document.getElementById('humidVal').textContent = weatherData.humid;
+      document.getElementById('windVal').textContent = weatherData.wind;
+      document.getElementById('tempBar').style.width = Math.min(weatherData.temp * 2, 100) + '%';
+      document.getElementById('humidBar').style.width = weatherData.humid + '%';
+      document.getElementById('windBar').style.width = Math.min(weatherData.wind * 2, 100) + '%';
+
+      document.getElementById('weatherLoading').style.display = 'none';
+      document.getElementById('weatherData').style.display = 'block';
+      document.getElementById('weatherBadge').textContent = 'Live';
+      document.getElementById('weatherBadge').className = 'badge badge-green';
+      addLog(`Weather: ${weatherData.temp}°C, ${weatherData.humid}% humidity @ ${weatherData.location}`, 'info');
+    })
+    .catch(() => {
+      document.getElementById('weatherLoading').style.display = 'none';
+      document.getElementById('weatherError').style.display = 'block';
+      document.getElementById('weatherBadge').textContent = 'Manual';
+      document.getElementById('weatherBadge').className = 'badge badge-amber';
+      addLog('Weather fetch failed — manual mode', 'warn');
+    });
+}
+
+// Get location
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    pos => fetchWeather(pos.coords.latitude, pos.coords.longitude),
+    () => {
+      // Fallback to Madurai coordinates
+      fetchWeather(9.9252, 78.1198);
+      addLog('Location denied — using default location', 'warn');
+    }
+  );
+} else {
+  fetchWeather(9.9252, 78.1198);
+}
+
+// Image upload
+let imageLoaded = false;
+function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  lastUploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const p = document.getElementById('uploadPreview');
+    p.src = ev.target.result; p.style.display = 'block';
+    document.getElementById('uploadPlaceholder').style.display = 'none';
+    imageLoaded = true;
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('btnText').textContent = 'Analyze Disease';
+    addLog('Image uploaded: ' + file.name, 'info');
+  };
+  reader.readAsDataURL(file);
+}
+
+function toggleSymptom(el) { el.classList.toggle('selected'); }
+function getSelectedSymptoms() {
+  return [...document.querySelectorAll('.symptom-item.selected')].map(el => el.textContent.trim());
+}
+function switchTab(btn, panel) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.treatment-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-' + panel).classList.add('active');
+}
+
+// Disease DB
+const diseaseDB = {
+  "Tomato___Early_blight": {
+    display:"Tomato Early Blight", category:"Fungal Disease",
+    cause:"Alternaria solani — thrives in warm humid conditions above 24°C",
+    chemical:{name:"Mancozeb 75WP",desc:"Contact fungicide with broad spectrum activity against early blight.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹120–180 / acre"},
+    alternative:{name:"Chlorothalonil 75WP",desc:"Preventive fungicide effective against a wide range of fungal diseases.",dosage:"2g / litre",freq:"Every 10 days",apply:"Foliar spray",cost:"₹150–200 / acre"},
+    organic:{name:"Neem Oil 3%",desc:"Natural fungicide and insect repellent safe for beneficial insects.",dosage:"5ml / litre",freq:"Every 5 days",apply:"Foliar spray at dusk",cost:"₹80–120 / acre"}
+  },
+  "Tomato___Late_blight": {
+    display:"Tomato Late Blight", category:"Oomycete Disease",
+    cause:"Phytophthora infestans — spreads rapidly in cool wet weather below 20°C",
+    chemical:{name:"Metalaxyl + Mancozeb",desc:"Systemic + contact combination for late blight control.",dosage:"2.5g / litre",freq:"Every 5–7 days",apply:"Foliar spray",cost:"₹200–280 / acre"},
+    alternative:{name:"Cymoxanil + Mancozeb",desc:"Curative and protective fungicide combination.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹180–240 / acre"},
+    organic:{name:"Copper Sulphate (Bordeaux mix)",desc:"Traditional copper based spray effective against late blight.",dosage:"3g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹60–90 / acre"}
+  },
+  "Strawberry___Leaf_scorch": {
+    display:"Strawberry Leaf Scorch", category:"Fungal Disease",
+    cause:"Diplocarpon earlianum — dark purple spots with reddish borders on leaves",
+    chemical:{name:"Myclobutanil 10WP",desc:"Systemic triazole fungicide effective against leaf scorch.",dosage:"1.5ml / litre",freq:"Every 10 days",apply:"Foliar spray",cost:"₹160–220 / acre"},
+    alternative:{name:"Captan 50WP",desc:"Broad spectrum protective fungicide for strawberry diseases.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹100–150 / acre"},
+    organic:{name:"Trichoderma viride",desc:"Biological fungicide using beneficial soil microorganism.",dosage:"5g / litre",freq:"Every 14 days",apply:"Soil drench + foliar",cost:"₹70–100 / acre"}
+  },
+  "Potato___Early_blight": {
+    display:"Potato Early Blight", category:"Fungal Disease",
+    cause:"Alternaria solani — concentric ring lesions on older leaves",
+    chemical:{name:"Azoxystrobin 23SC",desc:"Systemic strobilurin fungicide with protective and curative action.",dosage:"1ml / litre",freq:"Every 10 days",apply:"Foliar spray",cost:"₹250–320 / acre"},
+    alternative:{name:"Mancozeb 75WP",desc:"Contact fungicide for early blight prevention.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹120–180 / acre"},
+    organic:{name:"Neem Oil + Garlic extract",desc:"Natural combination spray with antifungal properties.",dosage:"5ml + 2ml / litre",freq:"Every 5 days",apply:"Foliar spray at dusk",cost:"₹90–130 / acre"}
+  },
+  "Potato___Late_blight": {
+    display:"Potato Late Blight", category:"Oomycete Disease",
+    cause:"Phytophthora infestans — water soaked dark lesions spreading rapidly",
+    chemical:{name:"Chlorothalonil 75WP",desc:"Multi-site contact fungicide for late blight prevention.",dosage:"2ml / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹150–200 / acre"},
+    alternative:{name:"Metalaxyl + Mancozeb",desc:"Systemic combination fungicide for late blight.",dosage:"2.5g / litre",freq:"Every 5 days",apply:"Foliar spray",cost:"₹200–280 / acre"},
+    organic:{name:"Copper Hydroxide",desc:"Inorganic copper fungicide approved for organic farming.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹80–120 / acre"}
+  },
+  "Corn_(maize)___Common_rust_": {
+    display:"Corn Common Rust", category:"Fungal Disease",
+    cause:"Puccinia sorghi — brick red pustules on both leaf surfaces",
+    chemical:{name:"Propiconazole 25EC",desc:"Systemic triazole fungicide highly effective against rust diseases.",dosage:"1ml / litre",freq:"Every 10 days",apply:"Foliar spray",cost:"₹180–240 / acre"},
+    alternative:{name:"Tebuconazole 25WG",desc:"Broad spectrum systemic fungicide for rust control.",dosage:"1g / litre",freq:"Every 14 days",apply:"Foliar spray",cost:"₹200–260 / acre"},
+    organic:{name:"Sulphur 80WP",desc:"Traditional fungicide with good rust control efficacy.",dosage:"3g / litre",freq:"Every 7 days",apply:"Foliar spray (avoid high temp)",cost:"₹60–90 / acre"}
+  },
+  "Apple___Apple_scab": {
+    display:"Apple Scab", category:"Fungal Disease",
+    cause:"Venturia inaequalis — olive green to black scabs on leaves and fruit",
+    chemical:{name:"Captan 50WP",desc:"Broad spectrum protective fungicide widely used for apple scab.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹100–150 / acre"},
+    alternative:{name:"Mancozeb + Carbendazim",desc:"Combination fungicide for protective and curative action.",dosage:"2g / litre",freq:"Every 10 days",apply:"Foliar spray",cost:"₹130–180 / acre"},
+    organic:{name:"Lime Sulphur",desc:"Traditional dormant and growing season spray for scab.",dosage:"20ml / litre (diluted)",freq:"Every 10 days",apply:"Foliar spray",cost:"₹50–80 / acre"}
+  },
+  "Grape___Black_rot": {
+    display:"Grape Black Rot", category:"Fungal Disease",
+    cause:"Guignardia bidwellii — brown lesions with black pycnidia on leaves",
+    chemical:{name:"Mancozeb 75WP",desc:"Contact fungicide effective against grape black rot.",dosage:"2g / litre",freq:"Every 7 days",apply:"Foliar spray",cost:"₹120–180 / acre"},
+    alternative:{name:"Myclobutanil 10WP",desc:"Systemic fungicide with protective and curative properties.",dosage:"1ml / litre",freq:"Every 14 days",apply:"Foliar spray",cost:"₹160–220 / acre"},
+    organic:{name:"Bordeaux Mixture 1%",desc:"Classic copper fungicide for grape disease management.",dosage:"10g CuSO4 + 10g lime / litre",freq:"Every 10 days",apply:"Foliar spray",cost:"₹60–90 / acre"}
+  }
+};
+
+function getSeverity(confidence, humid, temp) {
+  let score = confidence;
+  if (humid > 80) score += 5;
+  if (temp > 30) score += 3;
+  if (score >= 88) return {level:'High',color:'#ef4444',blocks:5};
+  if (score >= 72) return {level:'Medium',color:'#f59e0b',blocks:3};
+  return {level:'Low',color:'#22c55e',blocks:1};
+}
+
+function addLog(msg, type) {
+  const box = document.getElementById('logBox');
+  const t = new Date().toTimeString().split(' ')[0];
+  const cls = type === 'warn' ? 'log-warn' : type === 'detect' ? 'log-detect' : 'log-info';
+  box.innerHTML += `<div class="log-line"><span class="log-time">${t}</span><span class="${cls}">${msg}</span></div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+let lastUploadedFile = null;
+
+function analyzeDisease() {
+  if (!imageLoaded || !lastUploadedFile) return;
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('btnSpinner').style.display = 'block';
+  document.getElementById('btnText').textContent = 'Analyzing...';
+  addLog('AI inference started', 'info');
+  addLog('Sending image to MobileNetV2 backend...', 'info');
+
+  const symptoms = getSelectedSymptoms();
+  const soil = document.getElementById('soilSelect') ? document.getElementById('soilSelect').value || 'Not specified' : 'Not specified';
+  const temp = weatherData.temp || parseInt(document.getElementById('manualTemp')?.value) || 30;
+  const humid = weatherData.humid || parseInt(document.getElementById('manualHumid')?.value) || 70;
+
+  const formData = new FormData();
+  formData.append('image', lastUploadedFile);
+
+  fetch('http://127.0.0.1:5000/predict', {
+    method: 'POST',
+    body: formData
+  })
+  .then(r => r.json())
+  .then(result => {
+    addLog(`Symptoms: ${symptoms.length > 0 ? symptoms.join(', ') : 'None selected'}`, 'info');
+    addLog(`Environment: ${temp}°C, ${humid}% humidity`, 'info');
+
+    const confidence = Math.round(result.confidence);
+    const rawName = result.disease;
+    const data = diseaseDB[rawName] || {
+      display: rawName.replace(/___|_/g, ' '),
+      category: "Plant Disease",
+      cause: "See pesticide recommendation below",
+      chemical: { name: result.pesticide, desc: "AI recommended treatment based on detected disease.", dosage: result.dosage, freq: result.frequency, apply: "Foliar spray", cost: "Varies" },
+      alternative: { name: "Consult local agri store", desc: "Ask for alternatives to the recommended pesticide if unavailable.", dosage: "—", freq: "—", apply: "—", cost: "—" },
+      organic: { name: "Neem oil / natural extract", desc: "General organic option — consult expert for disease specific organic treatment.", dosage: "5ml/litre", freq: "Every 5-7 days", apply: "Foliar spray", cost: "₹80-120/acre" }
+    };
+    const severity = getSeverity(confidence, humid, temp);
+
+    addLog(`Detected: ${data.display} · ${confidence}% conf`, 'detect');
+    addLog(`Severity: ${severity.level}`, severity.level === 'High' ? 'warn' : 'info');
+    addLog(`Recommended: ${data.chemical.name}`, 'detect');
+
+    // Detection
+    document.getElementById('detectionPlaceholder').style.display = 'none';
+    document.getElementById('detectionResult').style.display = 'block';
+    document.getElementById('diseaseName').textContent = data.display;
+    document.getElementById('diseaseCategory').textContent = data.category;
+    document.getElementById('diseaseCause').textContent = data.cause;
+    document.getElementById('confidenceText').textContent = confidence + '%';
+    document.getElementById('confidenceFill').style.width = confidence + '%';
+    document.getElementById('confidenceFill').style.background = severity.color;
+
+    const blocks = document.querySelectorAll('.severity-block');
+    blocks.forEach((b, i) => {
+      b.className = 'severity-block';
+      if (i < severity.blocks) b.classList.add(severity.level.toLowerCase());
+    });
+    document.getElementById('severityText').textContent = severity.level + ' severity — ' +
+      (severity.level === 'High' ? 'Immediate treatment required' :
+       severity.level === 'Medium' ? 'Treat within 3–5 days' : 'Monitor and treat within a week');
+    const badge = document.getElementById('severityBadge');
+    badge.style.display = 'inline-block';
+    badge.textContent = severity.level;
+    badge.className = 'badge ' + (severity.level === 'High' ? 'badge-red' : severity.level === 'Medium' ? 'badge-amber' : 'badge-green');
+
+    // Treatment
+    document.getElementById('treatmentPlaceholder').style.display = 'none';
+    document.getElementById('treatmentResult').style.display = 'block';
+    ['chem','alt','org'].forEach((prefix, idx) => {
+      const src = idx === 0 ? data.chemical : idx === 1 ? data.alternative : data.organic;
+      document.getElementById(prefix+'-name').textContent = src.name;
+      document.getElementById(prefix+'-desc').textContent = src.desc;
+      document.getElementById(prefix+'-dosage').textContent = src.dosage;
+      document.getElementById(prefix+'-freq').textContent = src.freq;
+      document.getElementById(prefix+'-apply').textContent = src.apply;
+      document.getElementById(prefix+'-cost').textContent = src.cost;
+    });
+
+    // Decision
+    document.getElementById('decisionPlaceholder').style.display = 'none';
+    document.getElementById('decisionResult').style.display = 'block';
+    document.getElementById('dec-disease').textContent = data.display;
+    document.getElementById('dec-severity').textContent = severity.level;
+    document.getElementById('dec-severity').style.color = severity.color;
+    document.getElementById('dec-temp').textContent = temp + '°C ' + (temp > 30 ? '(High — disease risk elevated)' : '(Normal)');
+    document.getElementById('dec-humid').textContent = humid + '% ' + (humid > 75 ? '(High — fungal risk)' : '(Normal)');
+    document.getElementById('dec-soil').textContent = soil;
+    document.getElementById('dec-symptoms').textContent = symptoms.length > 0 ? symptoms.length + ' symptoms matched' : 'None selected';
+    const action = severity.level === 'High' ? 'IMMEDIATE TREATMENT ADVISED' : severity.level === 'Medium' ? 'SCHEDULE TREATMENT SOON' : 'MONITOR CLOSELY';
+    document.getElementById('dec-action').textContent = action;
+    document.getElementById('dec-logic-text').innerHTML =
+      `IF severity=${severity.level} AND humidity=${humid > 75 ? 'High' : 'Normal'}<br>AND soil=${soil}<br>→ ${action}<br>Consult expert if confidence below 70%`;
+
+    btn.disabled = false;
+    document.getElementById('btnSpinner').style.display = 'none';
+    document.getElementById('btnText').textContent = 'Analyze Again';
+  })
+  .catch(err => {
+    addLog('Backend connection failed — is Flask server running?', 'warn');
+    alert('Could not connect to AI backend. Make sure your Flask server (app.py) is running on http://127.0.0.1:5000');
+    btn.disabled = false;
+    document.getElementById('btnSpinner').style.display = 'none';
+    document.getElementById('btnText').textContent = 'Analyze Disease';
+  });
+}
+
+function downloadReport() {
+  const now = new Date().toLocaleString();
+  const report = `AGRISENSE ADVISORY REPORT
+================================
+Generated  : ${now}
+Location   : ${weatherData.location}
+System     : AgriSense v1.0 — MobileNetV2
+
+ENVIRONMENTAL DATA
+------------------
+Temperature : ${weatherData.temp || '—'}°C
+Humidity    : ${weatherData.humid || '—'}%
+Wind Speed  : ${weatherData.wind || '—'} km/h
+Soil        : ${document.getElementById('soilSelect')?.value || '—'}
+
+DETECTION RESULTS
+-----------------
+Disease     : ${document.getElementById('diseaseName').textContent}
+Category    : ${document.getElementById('diseaseCategory').textContent}
+Confidence  : ${document.getElementById('confidenceText').textContent}
+Severity    : ${document.getElementById('dec-severity').textContent}
+Cause       : ${document.getElementById('diseaseCause').textContent}
+
+RECOMMENDED TREATMENT (CHEMICAL)
+---------------------------------
+Pesticide   : ${document.getElementById('chem-name').textContent}
+Dosage      : ${document.getElementById('chem-dosage').textContent}
+Frequency   : ${document.getElementById('chem-freq').textContent}
+Application : ${document.getElementById('chem-apply').textContent}
+Est. Cost   : ${document.getElementById('chem-cost').textContent}
+
+ALTERNATIVE TREATMENT
+---------------------
+Pesticide   : ${document.getElementById('alt-name').textContent}
+Dosage      : ${document.getElementById('alt-dosage').textContent}
+
+ORGANIC TREATMENT
+-----------------
+Treatment   : ${document.getElementById('org-name').textContent}
+Dosage      : ${document.getElementById('org-dosage').textContent}
+
+RECOMMENDED ACTION
+------------------
+${document.getElementById('dec-action').textContent}
+
+DISCLAIMER
+----------
+This is an AI-generated advisory report only.
+Always consult a certified agricultural expert
+before applying any pesticide treatment.
+
+AgriSense — AI-Powered Precision Agriculture System
+`;
+  const blob = new Blob([report], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'agrisense_advisory_' + Date.now() + '.txt';
+  a.click();
+  addLog('Advisory report downloaded', 'info');
+}
+</script>
+</body>
+</html>
